@@ -1,0 +1,63 @@
+<title>Gerador de Exame Físico</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+
+<header class="top">
+  <div class="brand">
+    <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true">
+      <circle cx="13" cy="5" r="4.2" fill="var(--accent)"></circle>
+      <rect x="7" y="10.5" width="12" height="10" rx="2.5" fill="var(--accent)"></rect>
+      <rect x="7.5" y="21.5" width="4.6" height="8" rx="2" fill="var(--accent)" opacity=".7"></rect>
+      <rect x="13.9" y="21.5" width="4.6" height="8" rx="2" fill="var(--accent)" opacity=".7"></rect>
+    </svg>
+    <div>
+      <div class="brand-t">Gerador de Exame Físico</div>
+      <div class="brand-sub">Clique nos achados, receba o texto pronto para o prontuário</div>
+    </div>
+  </div>
+  <div class="ctl"><span class="ctl-l">Roteiro</span><div class="seg" id="modes" role="group" aria-label="Roteiro do exame"></div></div>
+  <div class="ctl"><span class="ctl-l">Paciente</span><div class="seg" id="sex" role="group" aria-label="Sexo do paciente"></div></div>
+  <div class="ctl"><span class="ctl-l">Texto</span><div class="seg" id="style" role="group" aria-label="Estilo do texto"></div></div>
+  <button class="btn ghost" id="new" type="button">Novo exame</button>
+</header>
+
+<div class="layout">
+  <nav class="steps" id="steps" aria-label="Seções do exame"></nav>
+  <main class="panel" id="panel"></main>
+  <aside class="preview">
+    <div class="pv-card">
+      <div class="pv-head"><h3>Texto do exame</h3><span id="pv-meta"></span></div>
+      <div id="pv" aria-live="polite"></div>
+    </div>
+    <div class="pv-actions">
+      <button class="btn primary" id="finish" type="button">Finalizar e copiar <kbd>Ctrl Enter</kbd></button>
+      <button class="btn" id="fillnormal" type="button">Restante normal e copiar</button>
+    </div>
+    <p class="keys"><kbd>Enter</kbd> próximo · <kbd>N</kbd> normal · <kbd>S</kbd> pular · <kbd>←</kbd> <kbd>→</kbd> navegar · <kbd>Esc</kbd> fecha o editor de lesão</p>
+  </aside>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <div class="sheet-head"><h3 id="m-title">Exame físico pronto</h3><span class="badge" id="m-status"></span></div>
+    <p class="sheet-note" id="m-note"></p>
+    <textarea id="final" spellcheck="false" aria-label="Texto final do exame físico"></textarea>
+    <div class="sheet-actions">
+      <button class="btn primary" id="m-copy" type="button">Copiar de novo</button>
+      <button class="btn" id="m-fill" type="button">Incluir pendentes como normal</button>
+      <span class="grow"></span>
+      <button class="btn ghost" id="m-new" type="button">Novo exame</button>
+      <button class="btn ghost" id="m-close" type="button">Voltar ao exame</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="data-sections.js"></script>
+<script src="data-body.js"></script>
+<script src="app-core.js"></script>
+<script src="app-ui.js"></script>
+<script src="app-map.js"></script>
