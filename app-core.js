@@ -12,13 +12,15 @@ const LT = {}; LESION_TYPES.forEach(t => { LT[t.id] = t; });
     g.o = g.k === 'tri'
       ? g.o.map(o => ({ id: o[0], l: o[1], n: o[2], solo: o[3], soloA: o[4] }))
       : g.o.map(o => ({ id: o[0], l: o[1], t: o[2], a: o[3] || o[2], ex: !!o[4] }));
+    const base = g.o.find(o => / \+$/.test(o.l || ''));
+    if (base) { const w = base.l.replace(/ \+$/, ''); g.o.forEach(o => { if (/^\++$/.test(o.l)) o.l = w + ' ' + o.l; }); }
   }));
   Object.values(ATTR).forEach(a => { a.o = a.o.map(o => ({ id: o[0], l: o[1], t: o[2] })); });
 })();
 
 const S = {
   mode: 'completo', flow: [], cur: 0, sex: 'm', style: 'abbr',
-  vals: {}, status: {}, les: {}, ed: null
+  vals: {}, asked: {}, les: {}, ed: null
 };
 
 /* ---------- utilidades ---------- */
@@ -183,9 +185,9 @@ function secText(id) {
   const sec = SEC[id], v = S.vals[id];
   let pre = S.style === 'abbr' ? sec.p[1] : sec.p[0];
   const frags = [];
-  if (sec.vitals) { const t = vitalsText(id); if (t) frags.push(t); }
+  if (sec.vitals && S.asked[id] && S.asked[id].v) { const t = vitalsText(id); if (t) frags.push(t); }
   sec.g.forEach(g => {
-    if (!vis(id, g)) return;
+    if (!vis(id, g) || !(S.asked[id] && S.asked[id][g.id])) return;
     const t = gText(id, g);
     if (!t) return;
     if (g.pfx) pre = pre.replace(/:$/, ` (${t}):`);
@@ -199,5 +201,5 @@ function secText(id) {
   if (les.length) out += '\n' + les.map(l => '- ' + lesText(l)).join('\n');
   return out;
 }
-const pendingIds = () => S.flow.filter(id => !S.status[id]);
-const fullText = () => S.flow.filter(id => S.status[id] === 'done').map(secText).filter(Boolean).join('\n');
+const unvisited = () => S.flow.filter(id => !secText(id));
+const fullText = () => S.flow.map(secText).filter(Boolean).join('\n');
