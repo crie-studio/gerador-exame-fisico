@@ -11,7 +11,7 @@ function savePrefs() { try { localStorage.setItem('gef-prefs', JSON.stringify({ 
 /* ---------- ordem das perguntas ---------- */
 function askable(id, g) {
   if (g.k === 'vitals') return true;
-  if (SEC[id].vitals && g.id === 'o2') return !!String((S.vals[id].v || {}).sat || '').trim();
+  if (SEC[id].vitals && g.id === 'o2') return false; /* escolhido dentro do bloco da SpO₂ */
   return vis(id, g);
 }
 const askList = id => SEC[id].g.map((g, i) => (askable(id, g) ? i : -1)).filter(i => i >= 0);
@@ -73,7 +73,7 @@ function applyPreset(pid) {
   goEnd();
 }
 function startExam(mode) { resetExam(mode); S.hist = []; S.scr = { t: 'start' }; goTo({ t: 'q', s: 0, g: SEC[S.flow[0]].g.findIndex(g => askable(S.flow[0], g)) }); }
-function allNormal(mode) { resetExam(mode); S.flow.filter(id => id !== 'tr').forEach(markAll); S.hist = []; S.scr = { t: 'start' }; goEnd(); }
+function allNormal(mode) { resetExam(mode); S.flow.filter(id => id !== 'tr' && !SEC[id].vitals).forEach(markAll); S.hist = []; S.scr = { t: 'start' }; goEnd(); }
 function newExam() { S.vals = {}; S.asked = {}; S.les = {}; S.ed = null; S.preset = null; S.returnToEnd = false; S.hist = []; S.scr = { t: 'start' }; S.anim = 'back'; render(); }
 function sectionNormal(c) {
   const gs = SEC[c.id].g;
@@ -179,6 +179,7 @@ function act(a) {
 }
 function qClick(d, e, t) {
   const c = cur();
+  if (vitalClick(d, e)) return;
   if (d.pick !== undefined) { c.v[c.g.id] = c.g.m ? [d.pick] : d.pick; return answer(c); }
   if (d.toggle) { choose(c.id, c.g, d.toggle); return render(); }
   if (d.tri) {
@@ -223,12 +224,8 @@ document.addEventListener('input', e => {
   if (t.id === 'out') { S.outText = t.value; return; }
   if (S.scr.t !== 'q') return;
   const c = cur();
-  if (d.vt) {
-    c.v.v = c.v.v || {}; c.v.v[d.vt] = t.value;
-    const el = $('#calc'); if (el) el.innerHTML = calcHTML(c.v.v);
-    const tile = t.closest('.vtile'), sv = t.value ? sevVital(d.vt, t.value) : '';
-    if (tile) tile.className = 'tile vtile' + (sv ? ' sev-' + sv : '');
-  }
+  if (d.vt) vitalSet(d.vt, t.value, 'input');
+  else if (d.vr) vitalSet(d.vr, vFmt(d.vr, vNum(t.value)), 'range');
   else if (d.num) c.v[d.num] = t.value;
 });
 document.addEventListener('change', e => {
@@ -239,6 +236,7 @@ document.addEventListener('change', e => {
   if (el && el.getBBox) { const b = el.getBBox(); x = Math.round((b.x + b.width / 2) * 10) / 10; y = Math.round((b.y + b.height / 2) * 10) / 10; }
   startLesion(cur(), t.value, x, y);
 });
+const d0 = e => e.target.dataset || {};
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = e.target.tagName, typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
@@ -247,6 +245,9 @@ document.addEventListener('keydown', e => {
     const b = $(typing ? '#app [data-enter]:not([disabled])' : '#app [data-primary]:not([disabled])');
     if (b) { e.preventDefault(); b.click(); }
     return;
+  }
+  if (d0(e).vt && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault(); vitalStep(d0(e).vt, (e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? bigMult(d0(e).vt) : 1)); return;
   }
   if (typing) return;
   if (e.key === 'Escape' || e.key === 'Backspace') { if (S.scr.t !== 'start') { e.preventDefault(); back(); } return; }

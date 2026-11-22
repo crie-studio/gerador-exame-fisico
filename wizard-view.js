@@ -100,7 +100,7 @@ function questionView() {
   const { s, g: gi } = S.scr, id = S.flow[s], sec = SEC[id], g = sec.g[gi];
   initSec(id);
   const v = S.vals[id][g.id], list = askList(id), n = list.indexOf(gi) + 1;
-  const note = sec.vitals && g.k === 'vitals' ? '<p class="qc-note">Nada é preenchido sozinho. Campo em branco fica fora do texto.</p>'
+  const note = sec.vitals && g.k === 'vitals' ? '<p class="qc-note">Valores padrão já preenchidos. Ajuste com − e +, com a barra ou com a rodinha do mouse. Toque em × no que não foi aferido.</p>'
     : g.k === 'tri' ? '<p class="qc-note">Toque: negativo, depois positivo, depois limpa.</p>' : '';
   const card = qcard(GLYPH[id], sec.t.replace(/^[XABCDE] · /, ''), g.l, `Pergunta ${n} de ${list.length}`, note);
   const acc = accel([['skipq', 'Pular pergunta'], sec.vitals ? null : ['secnormal', 'Seção toda normal', 'N']]);
@@ -143,19 +143,6 @@ function gcsView(g, v) {
       `<button class="num-b sev-${sevGcs(k, val)}${String(v[k]) === String(val) ? ' on' : ''}" data-gcs="${k}" data-o="${val}"><b>${val}</b><span>${desc}</span></button>`).join('')}</div></div>`).join('');
   return primaryTile('data-act="gcsnormal"', '✓ Normal', 'Glasgow 15', 'O4 V5 M6', !changed) + rows +
     contTile(`Continuar com Glasgow ${n}${t ? 'T' : ''} (O${v.o} V${v.v} M${v.m})`, true, changed, 4, 'sev-' + sevGcsTotal(n, t));
-}
-function calcHTML(v) {
-  const num = k => parseFloat(String(v[k] || '').replace(',', '.'));
-  const pas = num('pas'), pad = num('pad'), fc = num('fc'), out = [];
-  if (pas && pad) out.push(`<span>PAM <b>${Math.round((pas + 2 * pad) / 3)}</b> mmHg</span>`);
-  if (pas && fc) { const si = fc / pas; out.push(`<span>Índice de choque <b class="sevtxt-${sevShock(si)}">${si.toFixed(2).replace('.', ',')}</b></span>`); }
-  return out.length ? out.join('') + '<small>Só para consulta. Não entra no texto.</small>' : '<small>PAM e índice de choque aparecem aqui ao preencher PA e FC.</small>';
-}
-function vitalsView(id) {
-  const v = S.vals[id].v || {};
-  return VITALS.map(([k, l, u]) => `<label class="tile vtile${v[k] ? ' sev-' + sevVital(k, v[k]) : ''}" for="vt-${k}"><span class="vt-l">${l}</span>
-      <span class="vt-in"><input id="vt-${k}" data-vt="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="—" value="${esc(v[k] || '')}"><em>${u}</em></span></label>`).join('') +
-    `<div class="tile calc" style="--d:2;--m:2" id="calc">${calcHTML(v)}</div>` + contTile('Continuar', true, true, 2);
 }
 function numView(g, v) {
   return `<label class="tile vtile" style="--d:2;--m:2" for="n-${g.id}"><span class="vt-l">${esc(g.l)}</span>

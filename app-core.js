@@ -43,7 +43,7 @@ function fmtSize(s) {
 /* ---------- valores padrão ---------- */
 function defVal(g) {
   if (g.k === 'tri' || g.k === 'gcs') return Object.assign({}, g.d || {});
-  if (g.k === 'vitals') return {};
+  if (g.k === 'vitals') return typeof vitalDefaults === 'function' ? vitalDefaults() : {};
   if (g.k === 'num') return '';
   if (g.k === 'map') return null;
   if (g.m) return (g.d || []).slice();
