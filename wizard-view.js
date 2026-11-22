@@ -28,9 +28,10 @@ function spans(n) {
 }
 
 /* ---------- peças ---------- */
+const LEGEND = '<div class="legend" aria-hidden="true"><span class="lg sev-g">Normal</span><span class="lg sev-y">Alterado</span><span class="lg sev-r">Grave</span></div>';
 function qcard(glyph, eyebrow, title, step, extra) {
-  return `<div class="qcard"><div class="qc-top"><span class="glyph">${esc(glyph)}</span><span class="qc-eyebrow">${esc(eyebrow)}</span></div>
-    <h1 class="qc-title">${esc(title)}</h1>${step ? `<p class="qc-step">${step}</p>` : ''}${extra || ''}</div>`;
+  return `<div class="qcard"><span class="glyph">${esc(glyph)}</span><div class="qc-main"><p class="qc-eyebrow">${esc(eyebrow)}${step ? ` · ${step}` : ''}</p>
+    <h1 class="qc-title">${esc(title)}</h1></div>${LEGEND}${extra ? `<div class="qc-extra">${extra}</div>` : ''}</div>`;
 }
 function primaryTile(attrs, eyebrow, label, sub, isPrimary = true) {
   return `<button class="tile primary" ${isPrimary ? 'data-primary' : ''} ${attrs}><span class="t-eyebrow">${eyebrow}</span>
@@ -42,12 +43,12 @@ function optTiles(items) {
     const st = `--d:${sp[i].d};--m:${sp[i].m}`;
     if (it.html) return it.html(st);
     const hk = i < 9 ? i + 1 : null;
-    return `<button class="tile opt${it.on ? ' on' : ''}${it.cls ? ' ' + it.cls : ''}" style="${st}" ${hk ? `data-hk="${hk}"` : ''} ${it.attrs}>
+    return `<button class="tile opt${it.on ? ' on' : ''}${it.cls ? ' ' + it.cls : ''}${it.sev ? ' sev-' + it.sev : ''}" style="${st}" ${hk ? `data-hk="${hk}"` : ''} ${it.attrs}>
       <span class="t-label">${esc(it.label)}</span>${it.sub ? `<span class="t-sub">${esc(it.sub)}</span>` : ''}${hk ? kb(hk) : ''}</button>`;
   }).join('');
 }
-function contTile(label, enabled, isPrimary, d = 4) {
-  return `<button class="tile cont${isPrimary ? ' go' : ''}" style="--d:${d};--m:2" data-act="cont" data-enter ${isPrimary ? 'data-primary' : ''} ${enabled ? '' : 'disabled'}>
+function contTile(label, enabled, isPrimary, d = 4, cls = '') {
+  return `<button class="tile cont${isPrimary ? ' go' : ''}${cls ? ' ' + cls : ''}" style="--d:${d};--m:2" data-act="cont" data-enter ${isPrimary ? 'data-primary' : ''} ${enabled ? '' : 'disabled'}>
     <span class="t-label">${esc(label)}</span><span class="arrow" aria-hidden="true">→</span></button>`;
 }
 function accel(list) {
@@ -102,7 +103,7 @@ function questionView() {
   const acc = accel([['back', '← Voltar', 'Esc'], ['skipq', 'Pular pergunta'],
     sec.vitals ? null : ['secnormal', 'Resto da seção normal', 'N'], ['finish', 'Finalizar exame', 'F', 'strong']]);
   if (g.k === 'map') return mapView(id, g, card, acc);
-  const body = g.k === 'vitals' ? vitalsView(id) : g.k === 'gcs' ? gcsView(g, v) : g.k === 'tri' ? triView(g, v)
+  const body = g.k === 'vitals' ? vitalsView(id) : g.k === 'gcs' ? gcsView(g, v) : g.k === 'tri' ? triView(id, g, v)
     : g.k === 'grid' ? gridView(g, v) : g.k === 'num' ? numView(g, v) : g.m ? multiView(id, g, v) : singleView(id, g, v);
   return `<div class="bento">${card}${body}</div>${acc}`;
 }
@@ -112,46 +113,46 @@ function singleView(id, g, v) {
     const p = opt(g, d);
     const sub = gend(fillRefs(tx(p), id));
     return primaryTile(`data-pick="${p.id}"`, '✓ Normal', p.l, sub.toLowerCase() === p.l.toLowerCase() ? '' : sub) +
-      optTiles(g.o.filter(o => o.id !== d).map(o => ({ attrs: `data-pick="${o.id}"`, label: o.l, on: v === o.id })));
+      optTiles(g.o.filter(o => o.id !== d).map(o => ({ attrs: `data-pick="${o.id}"`, label: o.l, on: v === o.id, sev: sevOpt(id, g, o) })));
   }
   return primaryTile('data-act="skipq"', 'Opcional', 'Não descrever', 'Esta pergunta fica fora do texto') +
-    optTiles(g.o.map(o => ({ attrs: `data-pick="${o.id}"`, label: o.l, on: v === o.id })));
+    optTiles(g.o.map(o => ({ attrs: `data-pick="${o.id}"`, label: o.l, on: v === o.id, sev: sevOpt(id, g, o) })));
 }
 function multiView(id, g, v) {
   const arr = v || [], exO = g.o.find(o => o.ex);
   const real = arr.filter(x => !opt(g, x).ex), has = real.length > 0;
   const prim = exO ? primaryTile(`data-pick="${exO.id}"`, '✓ Normal', exO.l, gend(tx(exO)), !has)
     : primaryTile('data-act="none"', g.x ? 'Opcional' : 'Nada a marcar', g.x ? 'Não especificar' : 'Nenhum', g.x ? 'Segue sem detalhar' : 'Nada entra no texto', !has);
-  return prim + optTiles(g.o.filter(o => !o.ex).map(o => ({ attrs: `data-toggle="${o.id}"`, label: o.l, on: arr.includes(o.id), cls: 'multi' }))) +
+  return prim + optTiles(g.o.filter(o => !o.ex).map(o => ({ attrs: `data-toggle="${o.id}"`, label: o.l, on: arr.includes(o.id), cls: 'multi', sev: sevOpt(id, g, o) }))) +
     contTile(has ? 'Continuar com ' + listPt(real.map(x => opt(g, x).l)) : 'Marque um ou mais itens', has, has);
 }
-function triView(g, v) {
+function triView(id, g, v) {
   const changed = JSON.stringify(v) !== JSON.stringify(g.d);
   const st = S.style; S.style = 'full'; const normal = cap(triText(g, g.d)); S.style = st;
   return primaryTile('data-act="trinormal"', '✓ Normal', normal, 'Os demais sinais ficam fora do texto', !changed) +
     optTiles(g.o.map(o => {
       const x = v[o.id];
-      return { attrs: `data-tri="${o.id}"`, label: o.l, sub: x === 'pos' ? 'Positivo +' : x === 'neg' ? 'Negativo −' : 'Não avaliado', on: !!x, cls: x === 'pos' ? 'alt' : x === 'neg' ? 'nl' : '' };
+      return { attrs: `data-tri="${o.id}"`, label: o.l, sub: x === 'pos' ? 'Positivo +' : x === 'neg' ? 'Negativo −' : 'Não avaliado', on: !!x, sev: sevTri(id, g, o, x) };
     })) + contTile('Continuar', true, changed);
 }
 function gcsView(g, v) {
   const { n, t } = gcsTotal(v), changed = JSON.stringify(v) !== JSON.stringify(g.d);
   const rows = [['o', 'Abertura ocular'], ['v', 'Resposta verbal'], ['m', 'Resposta motora']].map(([k, l]) =>
     `<div class="tile rowtile" style="--d:4;--m:2"><span class="rt-l">${l}</span><div class="nums">${GCS[k].map(([val, desc]) =>
-      `<button class="num-b${String(v[k]) === String(val) ? ' on' : ''}" data-gcs="${k}" data-o="${val}"><b>${val}</b><span>${desc}</span></button>`).join('')}</div></div>`).join('');
+      `<button class="num-b sev-${sevGcs(k, val)}${String(v[k]) === String(val) ? ' on' : ''}" data-gcs="${k}" data-o="${val}"><b>${val}</b><span>${desc}</span></button>`).join('')}</div></div>`).join('');
   return primaryTile('data-act="gcsnormal"', '✓ Normal', 'Glasgow 15', 'O4 V5 M6', !changed) + rows +
-    contTile(`Continuar com Glasgow ${n}${t ? 'T' : ''} (O${v.o} V${v.v} M${v.m})`, true, changed);
+    contTile(`Continuar com Glasgow ${n}${t ? 'T' : ''} (O${v.o} V${v.v} M${v.m})`, true, changed, 4, 'sev-' + sevGcsTotal(n, t));
 }
 function calcHTML(v) {
   const num = k => parseFloat(String(v[k] || '').replace(',', '.'));
   const pas = num('pas'), pad = num('pad'), fc = num('fc'), out = [];
   if (pas && pad) out.push(`<span>PAM <b>${Math.round((pas + 2 * pad) / 3)}</b> mmHg</span>`);
-  if (pas && fc) { const si = fc / pas; out.push(`<span>Índice de choque <b class="${si >= 1 ? 'flag' : ''}">${si.toFixed(2).replace('.', ',')}</b></span>`); }
+  if (pas && fc) { const si = fc / pas; out.push(`<span>Índice de choque <b class="sevtxt-${sevShock(si)}">${si.toFixed(2).replace('.', ',')}</b></span>`); }
   return out.length ? out.join('') + '<small>Só para consulta. Não entra no texto.</small>' : '<small>PAM e índice de choque aparecem aqui ao preencher PA e FC.</small>';
 }
 function vitalsView(id) {
   const v = S.vals[id].v || {};
-  return VITALS.map(([k, l, u]) => `<label class="tile vtile" for="vt-${k}"><span class="vt-l">${l}</span>
+  return VITALS.map(([k, l, u]) => `<label class="tile vtile${v[k] ? ' sev-' + sevVital(k, v[k]) : ''}" for="vt-${k}"><span class="vt-l">${l}</span>
       <span class="vt-in"><input id="vt-${k}" data-vt="${k}" type="text" inputmode="decimal" autocomplete="off" placeholder="—" value="${esc(v[k] || '')}"><em>${u}</em></span></label>`).join('') +
     `<div class="tile calc" style="--d:2;--m:2" id="calc">${calcHTML(v)}</div>` + contTile('Continuar', true, true, 2);
 }
@@ -164,5 +165,5 @@ function gridView(g, v) {
   return `<div class="tile abd tall" style="--d:2;--m:2"><div class="abd-grid">${g.o.map((o, i) =>
       `<button class="abd-c${v.includes(o.id) ? ' on' : ''}" data-toggle="${o.id}" data-hk="${i + 1}">${esc(o.l)}</button>`).join('')}</div>
     <div class="abd-side"><span>Direita</span><span>Esquerda</span></div></div>` +
-    contTile(v.length ? 'Continuar: ' + listPt(v.map(x => opt(g, x).l)) : 'Toque nos quadrantes com dor', v.length > 0, v.length > 0);
+    contTile(v.length ? 'Continuar: ' + listPt(v.map(x => opt(g, x).l)) : 'Toque nos quadrantes com dor', v.length > 0, v.length > 0, 2, 'tall');
 }

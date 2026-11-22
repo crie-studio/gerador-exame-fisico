@@ -209,7 +209,12 @@ document.addEventListener('input', e => {
   if (t.id === 'out') { S.outText = t.value; return; }
   if (S.scr.t !== 'q') return;
   const c = cur();
-  if (d.vt) { c.v.v = c.v.v || {}; c.v.v[d.vt] = t.value; const el = $('#calc'); if (el) el.innerHTML = calcHTML(c.v.v); }
+  if (d.vt) {
+    c.v.v = c.v.v || {}; c.v.v[d.vt] = t.value;
+    const el = $('#calc'); if (el) el.innerHTML = calcHTML(c.v.v);
+    const tile = t.closest('.vtile'), sv = t.value ? sevVital(d.vt, t.value) : '';
+    if (tile) tile.className = 'tile vtile' + (sv ? ' sev-' + sv : '');
+  }
   else if (d.num) c.v[d.num] = t.value;
 });
 document.addEventListener('change', e => {

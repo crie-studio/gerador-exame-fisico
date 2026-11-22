@@ -11,7 +11,7 @@ function fig(vw, id) {
   const les = S.les[id];
   const shapes = REGIONS.filter(r => r.v === vw).map(r => shapeSVG(r, false, les.some(l => l.reg === r.id))).join('');
   const marks = les.map((l, i) => ({ l, i })).filter(o => REG[o.l.reg].v === vw).map(({ l, i }) =>
-    `<g class="mk" data-edit="${i}"><circle cx="${l.x}" cy="${l.y}" r="7"></circle><text x="${l.x}" y="${l.y + 2.8}">${i + 1}</text></g>`).join('');
+    `<g class="mk sev-${sevLesion(l)}" data-edit="${i}"><circle cx="${l.x}" cy="${l.y}" r="7"></circle><text x="${l.x}" y="${l.y + 2.8}">${i + 1}</text></g>`).join('');
   const [lt, rt] = vw === 'a' ? ['D', 'E'] : ['E', 'D'];
   return `<figure class="fig"><figcaption>${vw === 'a' ? 'Frente' : 'Costas'}</figcaption>
     <svg class="body" viewBox="0 0 160 392" role="group" aria-label="Boneco, vista ${vw === 'a' ? 'anterior' : 'posterior'}">
@@ -28,7 +28,7 @@ function mapView(id, g, card, acc) {
     ? `<button class="tile primary a-p" data-act="mapdone" data-primary><span class="t-eyebrow">${plural(les.length, 'lesão registrada', 'lesões registradas')}</span><span class="t-label">Concluir lesões</span>${kb('Enter')}</button>`
     : `<button class="tile primary a-p" data-act="mapdone" data-primary><span class="t-eyebrow">✓ Normal</span><span class="t-label">Sem lesões</span><span class="t-sub">${esc(g.none)}</span>${kb('Enter')}</button>`;
   const list = les.length
-    ? `<ol class="les-list">${les.map((l, i) => `<li><span class="les-n">${i + 1}</span><button class="les-txt" data-edit="${i}" title="Editar">${esc(lesText(l))}</button><button class="x" data-del="${i}" aria-label="Remover lesão ${i + 1}">×</button></li>`).join('')}</ol><p class="hint">Toque no boneco para adicionar outra.</p>`
+    ? `<ol class="les-list">${les.map((l, i) => `<li><span class="les-n sev-${sevLesion(l)}">${i + 1}</span><button class="les-txt" data-edit="${i}" title="Editar">${esc(lesText(l))}</button><button class="x" data-del="${i}" aria-label="Remover lesão ${i + 1}">×</button></li>`).join('')}</ol><p class="hint">Toque no boneco para adicionar outra.</p>`
     : '<p class="hint"><b>Toque no boneco</b> onde está a lesão. O lado vem do ponto tocado.</p>';
   return `<div class="bento mapgrid">${card.replace('class="qcard"', 'class="qcard a-q"')}
     <div class="tile figs a-f">${fig('a', id)}${fig('p', id)}</div>${prim}<div class="tile listtile a-l">${list}${regionSelect(id)}</div></div>${acc}`;
@@ -56,7 +56,7 @@ function lesionView() {
     body = primaryTile('data-lsub=""', 'Região toda', cap(placeText(r, null, ed.side)), '') +
       optTiles(r.sub.map((s, i) => ({ attrs: `data-lsub="${i}"`, label: subLabel(s), on: ed.sub === s })));
   } else if (k === 'type') {
-    body = optTiles(LESION_TYPES.map(t => ({ attrs: `data-ltype="${t.id}"`, label: t.l, on: ed.type === t.id })));
+    body = optTiles(LESION_TYPES.map(t => ({ attrs: `data-ltype="${t.id}"`, label: t.l, on: ed.type === t.id, sev: sevLesType(t.id) })));
   } else if (k === 'size') {
     const custom = st => `<div class="tile vtile size-in" style="${st}"><span class="vt-l">Outro tamanho</span><span class="vt-in"><input id="ed-size" data-lsize="1" type="text" inputmode="decimal" autocomplete="off" placeholder="4x2" value="${esc(SIZE_TILES.includes(ed.size) ? '' : ed.size)}"><em>cm</em><button class="ok" data-act="lszok" data-enter>OK</button></span></div>`;
     body = primaryTile('data-lsz=""', 'Opcional', 'Não medir', 'O tamanho fica fora do texto') +
@@ -66,11 +66,11 @@ function lesionView() {
     if (A.m) {
       const arr = v || [];
       body = primaryTile('data-act="lnone"', 'Opcional', 'Nenhum', 'Nada entra no texto', !arr.length) +
-        optTiles(A.o.map(o => ({ attrs: `data-lat="${o.id}"`, label: o.l, on: arr.includes(o.id), cls: 'multi' }))) +
+        optTiles(A.o.map(o => ({ attrs: `data-lat="${o.id}"`, label: o.l, on: arr.includes(o.id), cls: 'multi', sev: sevAttr(k, o.id) }))) +
         contTile(arr.length ? 'Continuar' : 'Marque um ou mais itens', arr.length > 0, arr.length > 0);
     } else {
       body = primaryTile('data-act="lnone"', 'Opcional', 'Pular', 'Não descrever') +
-        optTiles(A.o.map(o => ({ attrs: `data-lpick="${o.id}"`, label: o.l, on: v === o.id })));
+        optTiles(A.o.map(o => ({ attrs: `data-lpick="${o.id}"`, label: o.l, on: v === o.id, sev: sevAttr(k, o.id) })));
     }
   }
   const acc = accel([['back', '← Voltar', 'Esc'], T ? ['lsave', 'Salvar lesão agora', 'S', 'strong'] : null, ['lcancel', 'Cancelar lesão']]);
