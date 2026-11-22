@@ -73,25 +73,25 @@ function lesionView() {
         optTiles(A.o.map(o => ({ attrs: `data-lpick="${o.id}"`, label: o.l, on: v === o.id, sev: sevAttr(k, o.id) })));
     }
   }
-  const acc = accel([['back', '← Voltar', 'Esc'], T ? ['lsave', 'Salvar lesão agora', 'S', 'strong'] : null, ['lcancel', 'Cancelar lesão']]);
+  const acc = accel([T ? ['lsave', 'Salvar lesão', 'S'] : null, ['lcancel', 'Cancelar lesão']]);
   return `<div class="bento">${card}${body}</div>${acc}`;
 }
 
 /* ---------- tela final ---------- */
 function endView() {
-  const miss = unvisited();
+  const miss = unvisited(), vit = miss.filter(id => SEC[id].vitals), rest = miss.filter(id => !SEC[id].vitals);
   const empty = !S.outText;
   return `<div class="bento endgrid">
-    <div class="tile out a-o"><div class="out-head"><div><p class="eyebrow">Descrição pronta</p><h1>Exame físico</h1></div>
+    <div class="tile out a-o"><div class="out-head"><div><p class="eyebrow">${S.preset ? 'Quadro pronto · ' + esc(S.preset.l) : 'Descrição pronta'}</p><h1>Exame físico</h1></div>
       <span class="badge ${S.copied === true ? 'ok' : S.copied === false ? 'warn' : ''}" id="cbadge">${S.copied === true ? '✓ Copiado' : S.copied === false ? 'Copie manualmente' : ''}</span></div>
       ${empty ? '<p class="hint">Nenhuma seção foi avaliada ainda. Volte e responda ao menos uma, ou inclua as seções como normais.</p>' : ''}
       <textarea id="out" spellcheck="false" aria-label="Texto do exame físico" ${empty ? 'hidden' : ''}>${esc(S.outText)}</textarea>
-      <p class="hint">Dá para editar o texto aqui antes de copiar de novo.</p></div>
+      <p class="hint">${S.preset ? 'Confira os achados. Para mudar uma seção, toque nela na barra de cima: você ajusta e volta direto para cá.' : 'Dá para editar o texto aqui antes de copiar de novo.'}</p></div>
     <button class="tile primary a-c" data-act="copy" data-primary><span class="t-eyebrow">Área de transferência</span><span class="t-label">Copiar de novo</span>${kb('Enter')}</button>
     <div class="tile prefs a-s"><div class="pref"><span class="pref-l">Texto</span>${segCtl('style', [['abbr', 'Abreviado'], ['full', 'Por extenso']], S.style, 'Estilo do texto')}</div>
       <div class="pref"><span class="pref-l">Paciente</span>${segCtl('sex', [['m', 'Masc.'], ['f', 'Fem.']], S.sex, 'Sexo do paciente')}</div></div>
     <button class="tile opt a-n" data-act="newexam"><span class="t-label">Novo exame</span><span class="t-sub">Volta para a escolha do roteiro</span></button>
     ${miss.length ? `<div class="tile miss a-m"><div><p class="eyebrow">Não avaliadas, fora do texto</p><p class="miss-l">${esc(miss.map(m => SEC[m].t).join(' · '))}</p></div>
-      <button class="btn" data-act="incl">Incluir como normais</button></div>` : ''}
+      <div class="miss-b">${vit.length ? `<button class="btn go" data-jump="${S.flow.indexOf(vit[0])}">Preencher sinais vitais</button>` : ''}${rest.length ? `<button class="btn" data-act="incl">Incluir ${rest.length > 1 ? 'as outras como normais' : 'a outra como normal'}</button>` : ''}</div></div>` : ''}
   </div>`;
 }

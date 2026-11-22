@@ -46,22 +46,35 @@ function back() {
   if (S.scr.t !== 'les') S.ed = null;
   S.anim = 'back'; render();
 }
-function advanceFrom(s, g) { const n = nextPos(s, g); if (n) goTo({ t: 'q', s: n.s, g: n.g }); else goEnd(); }
+function advanceFrom(s, g) {
+  const n = nextPos(s, g);
+  if (!n || (S.returnToEnd && n.s !== s)) return goEnd(); /* ajuste feito a partir da tela final: volta para ela */
+  goTo({ t: 'q', s: n.s, g: n.g });
+}
 function answer(c) { markAsked(c.id, c.g.id); advanceFrom(c.s, c.gi); }
 function goEnd() { S.ed = null; S.outText = fullText(); S.copied = null; goTo({ t: 'end' }); copyText(S.outText); }
 function jump(i) {
+  S.returnToEnd = S.scr.t === 'end' || (S.returnToEnd && S.scr.t !== 'start');
   S.ed = null;
   const id = S.flow[i]; initSec(id);
   goTo({ t: 'q', s: i, g: SEC[id].g.findIndex(g => askable(id, g)) });
 }
 function resetExam(mode) {
   S.mode = mode; S.flow = MODES.find(m => m.id === mode).s.slice();
-  S.vals = {}; S.asked = {}; S.les = {}; S.ed = null;
+  S.vals = {}; S.asked = {}; S.les = {}; S.ed = null; S.preset = null; S.returnToEnd = false;
   S.flow.forEach(initSec);
 }
+function applyPreset(pid) {
+  const P = PRESETS.find(p => p.id === pid);
+  resetExam(P.mode);
+  P.s.forEach(id => { if (!S.flow.includes(id)) { const k = ORDER.indexOf(id); let i = S.flow.findIndex(x => ORDER.indexOf(x) > k); S.flow.splice(i < 0 ? S.flow.length : i, 0, id); } initSec(id); markAll(id); });
+  Object.entries(P.v).forEach(([sid, gv]) => Object.entries(gv).forEach(([gid, val]) => { S.vals[sid][gid] = JSON.parse(JSON.stringify(val)); }));
+  S.preset = P; S.hist = []; S.scr = { t: 'start' };
+  goEnd();
+}
 function startExam(mode) { resetExam(mode); S.hist = []; S.scr = { t: 'start' }; goTo({ t: 'q', s: 0, g: SEC[S.flow[0]].g.findIndex(g => askable(S.flow[0], g)) }); }
-function allNormal(mode) { resetExam(mode); S.flow.forEach(markAll); S.hist = []; S.scr = { t: 'start' }; goEnd(); }
-function newExam() { S.vals = {}; S.asked = {}; S.les = {}; S.ed = null; S.hist = []; S.scr = { t: 'start' }; S.anim = 'back'; render(); }
+function allNormal(mode) { resetExam(mode); S.flow.filter(id => id !== 'tr').forEach(markAll); S.hist = []; S.scr = { t: 'start' }; goEnd(); }
+function newExam() { S.vals = {}; S.asked = {}; S.les = {}; S.ed = null; S.preset = null; S.returnToEnd = false; S.hist = []; S.scr = { t: 'start' }; S.anim = 'back'; render(); }
 function sectionNormal(c) {
   const gs = SEC[c.id].g;
   for (let i = c.gi; i < gs.length; i++) {
@@ -157,7 +170,7 @@ function act(a) {
     case 'mapdone': return answer(c);
     case 'copy': { const ta = $('#out'); return copyText(ta ? ta.value : S.outText); }
     case 'newexam': return newExam();
-    case 'incl': unvisited().forEach(id => { resetSec(id); markAll(id); }); S.outText = fullText(); render(); return copyText(S.outText);
+    case 'incl': unvisited().filter(id => !SEC[id].vitals).forEach(id => { resetSec(id); markAll(id); }); S.outText = fullText(); render(); return copyText(S.outText);
     case 'lszok': { const i = $('#ed-size'); S.ed.size = i ? i.value.trim() : ''; return lesNext(); }
     case 'lnone': S.ed.at[S.scr.k] = ATTR[S.scr.k] && ATTR[S.scr.k].m ? [] : null; return lesNext();
     case 'lsave': return commitLesion();
@@ -195,6 +208,7 @@ document.addEventListener('click', e => {
   if (d.act) return act(d.act);
   if (d.mode) return startExam(d.mode);
   if (d.allnormal) return allNormal(d.allnormal);
+  if (d.preset) return applyPreset(d.preset);
   if (d.sex || d.style) {
     if (d.sex) S.sex = d.sex; else { S.style = d.style; savePrefs(); }
     if (S.scr.t === 'end') { S.outText = fullText(); render(); return copyText(S.outText); }

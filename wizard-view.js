@@ -43,7 +43,7 @@ function optTiles(items) {
     const st = `--d:${sp[i].d};--m:${sp[i].m}`;
     if (it.html) return it.html(st);
     const hk = i < 9 ? i + 1 : null;
-    return `<button class="tile opt${it.on ? ' on' : ''}${it.cls ? ' ' + it.cls : ''}${it.sev ? ' sev-' + it.sev : ''}" style="${st}" ${hk ? `data-hk="${hk}"` : ''} ${it.attrs}>
+    return `<button class="tile opt${it.on ? ' on' : ''}${it.cls ? ' ' + it.cls : ''}${it.sev ? ' sev-' + it.sev : ''}" style="${st}" ${hk ? `data-hk="${hk}"` : ''} ${it.primary ? 'data-primary' : ''} ${it.attrs}>
       <span class="t-label">${esc(it.label)}</span>${it.sub ? `<span class="t-sub">${esc(it.sub)}</span>` : ''}${hk ? kb(hk) : ''}</button>`;
   }).join('');
 }
@@ -89,7 +89,10 @@ function startView() {
     <div class="bento start">${tiles}
       <div class="tile prefs"><div class="pref"><span class="pref-l">Paciente</span>${segCtl('sex', [['m', 'Masculino'], ['f', 'Feminino']], S.sex, 'Sexo do paciente')}</div>
       <div class="pref"><span class="pref-l">Texto</span>${segCtl('style', [['abbr', 'Abreviado'], ['full', 'Por extenso']], S.style, 'Estilo do texto')}</div></div>
-    </div>`;
+    </div>
+    <div class="sec-l"><p class="eyebrow">Quadros prontos</p><p class="hint">Um toque gera o exame típico do quadro. Depois é só ajustar o que for diferente.</p></div>
+    <div class="bento presets">${PRESETS.map(p => `<button class="tile opt preset sev-${p.sev}" data-preset="${p.id}">
+      <span class="t-label">${esc(p.l)}</span><span class="t-sub">${esc(p.d)}</span></button>`).join('')}</div>`;
 }
 
 /* ---------- perguntas ---------- */
@@ -100,8 +103,7 @@ function questionView() {
   const note = sec.vitals && g.k === 'vitals' ? '<p class="qc-note">Nada é preenchido sozinho. Campo em branco fica fora do texto.</p>'
     : g.k === 'tri' ? '<p class="qc-note">Toque: negativo, depois positivo, depois limpa.</p>' : '';
   const card = qcard(GLYPH[id], sec.t.replace(/^[XABCDE] · /, ''), g.l, `Pergunta ${n} de ${list.length}`, note);
-  const acc = accel([['back', '← Voltar', 'Esc'], ['skipq', 'Pular pergunta'],
-    sec.vitals ? null : ['secnormal', 'Resto da seção normal', 'N'], ['finish', 'Finalizar exame', 'F', 'strong']]);
+  const acc = accel([['skipq', 'Pular pergunta'], sec.vitals ? null : ['secnormal', 'Seção toda normal', 'N']]);
   if (g.k === 'map') return mapView(id, g, card, acc);
   const body = g.k === 'vitals' ? vitalsView(id) : g.k === 'gcs' ? gcsView(g, v) : g.k === 'tri' ? triView(id, g, v)
     : g.k === 'grid' ? gridView(g, v) : g.k === 'num' ? numView(g, v) : g.m ? multiView(id, g, v) : singleView(id, g, v);
@@ -109,14 +111,13 @@ function questionView() {
 }
 function singleView(id, g, v) {
   const d = defVal(g);
+  const keep = v != null && v !== d; /* já respondida com alteração: Enter confirma a resposta atual */
+  const items = g.o.filter(o => o.id !== d).map(o => ({ attrs: `data-pick="${o.id}"`, label: o.l, on: v === o.id, sev: sevOpt(id, g, o), primary: keep && v === o.id }));
   if (d) {
-    const p = opt(g, d);
-    const sub = gend(fillRefs(tx(p), id));
-    return primaryTile(`data-pick="${p.id}"`, '✓ Normal', p.l, sub.toLowerCase() === p.l.toLowerCase() ? '' : sub) +
-      optTiles(g.o.filter(o => o.id !== d).map(o => ({ attrs: `data-pick="${o.id}"`, label: o.l, on: v === o.id, sev: sevOpt(id, g, o) })));
+    const p = opt(g, d), sub = gend(fillRefs(tx(p), id));
+    return primaryTile(`data-pick="${p.id}"`, '✓ Normal', p.l, sub.toLowerCase() === p.l.toLowerCase() ? '' : sub, !keep) + optTiles(items);
   }
-  return primaryTile('data-act="skipq"', 'Opcional', 'Não descrever', 'Esta pergunta fica fora do texto') +
-    optTiles(g.o.map(o => ({ attrs: `data-pick="${o.id}"`, label: o.l, on: v === o.id, sev: sevOpt(id, g, o) })));
+  return primaryTile('data-act="skipq"', 'Opcional', 'Não descrever', 'Esta pergunta fica fora do texto', !keep) + optTiles(items);
 }
 function multiView(id, g, v) {
   const arr = v || [], exO = g.o.find(o => o.ex);
