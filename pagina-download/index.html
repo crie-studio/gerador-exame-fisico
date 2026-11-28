@@ -41,7 +41,7 @@ h1 { margin: 2px 0 0; font-family: var(--disp); font-size: clamp(24px, 4vw, 32px
 .btn {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
   padding: 18px 20px; font: inherit; font-family: var(--disp); font-size: 21px; font-weight: 600; text-align: left;
-  border: 0; border-radius: 16px; background: var(--glyph); color: var(--hero); cursor: pointer;
+  border: 0; border-radius: 16px; background: var(--glyph); color: var(--hero); cursor: pointer; text-decoration: none;
 }
 .btn small { font-family: var(--ui); font-size: 13px; font-weight: 600; opacity: .75; }
 .btn:hover { filter: brightness(1.06); }
@@ -68,13 +68,10 @@ p.small { margin: 0; color: var(--muted); font-size: 14px; }
       <div><p class="eyebrow">Extensão do Google Chrome · versão 1.0.0</p><h1 id="t">Gerador de Exame Físico</h1></div>
     </div>
     <p class="lede">Abre no painel lateral, à direita da tela, e continua aberto ao trocar de aba. Funciona sem internet e não envia nada para lugar nenhum.</p>
-    <button class="btn" id="dl" type="button"><span>Baixar a extensão</span><small id="size">.zip</small></button>
-    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <a class="btn" id="dl" href="https://github.com/crie-studio/gerador-exame-fisico/raw/claude/elegant-tesla-ebh5bu/dist/gerador-exame-fisico-extensao.zip" target="_blank" rel="noopener"><span>Baixar a extensão</span><small>.zip · 189 KB</small></a>
+    <p class="status">Ou digite no navegador: <b>tinyurl.com/exame-fisico-zip</b></p>
   </section>
 
-  <section class="card note" id="nodl" hidden>
-    O botão só funciona com a sua conta do claude.ai aberta neste navegador. Pelo link público, sem login, o Claude não libera o download. Entre em claude.ai e abra esta página de novo.
-  </section>
 
   <section class="card" aria-labelledby="h-inst">
     <h2 id="h-inst">Como instalar (uma vez só)</h2>
@@ -99,46 +96,10 @@ p.small { margin: 0; color: var(--muted); font-size: 14px; }
   <p class="small">Se o Modo do desenvolvedor estiver bloqueado no computador, peça à TI para liberar a extensão. Ela só pede acesso ao painel lateral e à área de transferência, e não lê os sites abertos.</p>
 </main>
 
-<script src="extensao-zip.js"></script>
 <script>
-(function () {
-  const FILE = 'gerador-exame-fisico-extensao.zip';
-  const btn = document.getElementById('dl'), status = document.getElementById('status');
-  const b64 = window.EXT_ZIP_B64 || '';
-  const bytes = () => { const bin = atob(b64), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
-  const kb = Math.round(b64.length * 3 / 4 / 1024);
-  document.getElementById('size').textContent = '.zip · ' + kb + ' KB';
-
-  let downloads = null;
-  btn.disabled = true;
-  status.textContent = 'Preparando o download…';
-  const ready = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
-  ready.then(d => {
-    downloads = d;
-    if (!d || !b64) { status.textContent = ''; document.getElementById('nodl').hidden = false; return; }
-    btn.disabled = false; status.textContent = '';
-  }, () => { status.textContent = ''; document.getElementById('nodl').hidden = false; });
-
-  btn.addEventListener('click', () => {
-    if (!downloads) return;
-    status.className = 'status';
-    status.textContent = 'Confirme o download na janela que abriu.';
-    downloads.save({ filename: FILE, data: bytes() }).then(() => {
-      status.className = 'status ok';
-      status.textContent = 'Arquivo baixado. Agora siga os passos abaixo.';
-    }, err => {
-      const code = err && err.code;
-      status.textContent = code === 'declined' ? 'Download cancelado. Toque no botão de novo quando quiser.'
-        : code === 'rate_limited' ? 'Já existe um pedido de download aberto. Confirme ou feche aquele primeiro.'
-        : code === 'host_unavailable' ? 'Este aplicativo não salva arquivos. Abra a página num navegador de computador.'
-        : 'Não foi possível baixar aqui. Abra a página num navegador de computador.';
-    });
-  });
-
-  document.getElementById('cp').addEventListener('click', e => {
-    const t = document.getElementById('url').textContent;
-    const done = ok => { e.target.textContent = ok ? 'Copiado' : 'Selecione e copie'; };
-    try { navigator.clipboard.writeText(t).then(() => done(true), () => done(false)); } catch (x) { done(false); }
-  });
-})();
+document.getElementById('cp').addEventListener('click', e => {
+  const t = document.getElementById('url').textContent;
+  const done = ok => { e.target.textContent = ok ? 'Copiado' : 'Selecione e copie'; };
+  try { navigator.clipboard.writeText(t).then(() => done(true), () => done(false)); } catch (x) { done(false); }
+});
 </script>
