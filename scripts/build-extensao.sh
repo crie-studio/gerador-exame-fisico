@@ -8,3 +8,6 @@ mkdir -p dist
 rm -f dist/gerador-exame-fisico-extensao.zip
 (cd extensao && zip -qr ../dist/gerador-exame-fisico-extensao.zip . -x '.*')
 echo "Pronto: dist/gerador-exame-fisico-extensao.zip"
+# Página de download (artifact): o .zip embutido em base64
+printf 'window.EXT_ZIP_B64 = "%s";\n' "$(base64 -w0 dist/gerador-exame-fisico-extensao.zip)" > pagina-download/extensao-zip.js
+echo "Pronto: pagina-download/extensao-zip.js"
