@@ -22,18 +22,6 @@ function regionSelect(id) {
     ['a', 'p'].map(vw => `<optgroup label="${vw === 'a' ? 'Frente' : 'Costas'}">${REGIONS.filter(r => r.v === vw)
       .map(r => `<option value="${r.id}">${esc(regLabel(r))}</option>`).join('')}</optgroup>`).join('')}</select>`;
 }
-function mapView(id, g, card, acc) {
-  const les = S.les[id];
-  const prim = les.length
-    ? `<button class="tile primary a-p" data-act="mapdone" data-primary><span class="t-eyebrow">${plural(les.length, 'lesão registrada', 'lesões registradas')}</span><span class="t-label">Concluir lesões</span>${kb('Enter')}</button>`
-    : `<button class="tile primary a-p" data-act="mapdone" data-primary><span class="t-eyebrow">✓ Normal</span><span class="t-label">Sem lesões</span><span class="t-sub">${esc(g.none)}</span>${kb('Enter')}</button>`;
-  const list = les.length
-    ? `<ol class="les-list">${les.map((l, i) => `<li><span class="les-n sev-${sevLesion(l)}">${i + 1}</span><button class="les-txt" data-edit="${i}" title="Editar">${esc(lesText(l))}</button><button class="x" data-del="${i}" aria-label="Remover lesão ${i + 1}">×</button></li>`).join('')}</ol><p class="hint">Toque no boneco para adicionar outra.</p>`
-    : '<p class="hint"><b>Toque no boneco</b> onde está a lesão. O lado vem do ponto tocado.</p>';
-  return `<div class="bento mapgrid">${card.replace('class="qcard"', 'class="qcard a-q"')}
-    <div class="tile figs a-f">${fig('a', id)}${fig('p', id)}</div>${prim}<div class="tile listtile a-l">${list}${regionSelect(id)}</div></div>${acc}`;
-}
-
 /* ---------- lesão, uma etapa por tela ---------- */
 function lesSteps(ed) {
   const r = REG[ed.reg], T = ed.type ? LT[ed.type] : null, s = [];
