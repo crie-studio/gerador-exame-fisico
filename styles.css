@@ -425,3 +425,9 @@ button.gate-alt:not(:disabled):hover { border-color: var(--y-solid); }
   .figs-mini { flex-basis: 100%; }
   .chip { font-size: 14.5px; padding: 9px 12px; }
 }
+@media (max-width: 380px) {
+  .vtile { padding: 10px 8px 9px; }
+  .vt-row { gap: 3px; }
+  .vt-b { width: 32px; height: 32px; font-size: 19px; border-radius: 10px; }
+  .vt-row .vt-in input { font-size: 22px; }
+}

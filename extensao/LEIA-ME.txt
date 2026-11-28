@@ -1,0 +1,19 @@
+GERADOR DE EXAME FÍSICO — extensão do Google Chrome
+
+Como instalar (uma vez só):
+1. Descompacte o arquivo .zip numa pasta fixa do computador (ex.: Documentos\gerador-exame-fisico).
+   Não apague nem mova essa pasta depois: o Chrome usa os arquivos dela.
+2. No Chrome, abra o endereço  chrome://extensions
+3. Ligue o "Modo do desenvolvedor" (canto superior direito).
+4. Clique em "Carregar sem compactação" e escolha a pasta do passo 1 (a que tem o manifest.json).
+5. Clique no ícone de quebra-cabeça da barra do Chrome e fixe o "Gerador de Exame Físico" (alfinete).
+
+Como usar:
+- Clique no ícone verde (ou Alt+Shift+E): o painel abre à direita da tela e continua aberto ao trocar de aba.
+- Dá para alargar o painel arrastando a borda esquerda dele.
+- O texto final vai direto para a área de transferência: é só colar (Ctrl+V) no prontuário.
+
+Privacidade: funciona sem internet, não lê as páginas abertas e não envia nada para lugar nenhum.
+
+Se o "Modo do desenvolvedor" estiver bloqueado no computador do trabalho, peça à TI para liberar
+esta extensão (ela não pede acesso a sites, só ao painel lateral e à área de transferência).
