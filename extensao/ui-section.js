@@ -102,14 +102,11 @@ function secView() {
   const cards = (more ? top : top.filter(g => !hidden.includes(g))).map(g => groupCard(id, g));
   const half = cards.map((c, i) => (c.includes('--d:2;') ? i : -1)).filter(i => i >= 0);
   if (half.length % 2) { const i = half[half.length - 1]; cards[i] = cards[i].replace('--d:2;', '--d:4;'); }
-  const last = S.returnToEnd || s >= S.flow.length - 1;
   const card = qcard(GLYPH[id], 'Alterações', secName(id), '',
     '<p class="qc-note">O que você não tocar continua normal. Toque de novo numa alteração para desfazer.</p>');
   const free = `<label class="tile gcard free" style="--d:4;--m:2" for="free-${id}"><span class="gc-l">Outro achado</span>
     <input id="free-${id}" data-free="1" type="text" autocomplete="off" placeholder="Texto livre, entra no fim da seção" value="${esc(S.vals[id].__free)}"></label>`;
-  const go = `<button class="tile cont go" style="--d:4;--m:2" data-act="secnext" data-primary data-enter>
-    <span class="t-label">${esc(last ? 'Concluir e ver o texto' : 'Próximo: ' + secName(S.flow[s + 1]))}</span><span class="arrow" aria-hidden="true">→</span></button>`;
   const acc = accel([hidden.length || more ? ['more', more ? 'Menos opções' : `Mais opções (${hidden.length})`] : null,
     isEdited(id) ? ['secreset', 'Desfazer alterações'] : null]);
-  return `<div class="bento secgrid">${card}${cards.join('')}${free}${go}</div>${acc}`;
+  return `<div class="bento secgrid">${card}${cards.join('')}${free}</div>${acc}`;
 }

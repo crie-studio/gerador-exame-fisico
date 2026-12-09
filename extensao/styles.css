@@ -431,3 +431,20 @@ button.gate-alt:not(:disabled):hover { border-color: var(--y-solid); }
   .vt-b { width: 32px; height: 32px; font-size: 19px; border-radius: 10px; }
   .vt-row .vt-in input { font-size: 22px; }
 }
+
+/* botão de avançar no topo (fixo junto da barra de seções) */
+#bar { flex-wrap: wrap; }
+.bar-next {
+  width: 100%; max-width: 1068px; margin: 2px auto 0; min-height: 54px; padding: 0 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-family: var(--disp); font-size: 19px; font-weight: 600; text-align: left;
+  border: 0; border-radius: 15px; background: var(--accent); color: var(--accent-ink); cursor: pointer;
+  box-shadow: 0 10px 22px -14px var(--shadow);
+}
+.bar-next-wrap { flex: 0 0 100%; display: flex; }
+.bar-next:hover { filter: brightness(1.07); }
+.bar-next:active { transform: scale(.99); }
+.bar-next-r { display: inline-flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+.bar-next .arrow { font-size: 26px; line-height: 1; }
+.bar-next kbd { opacity: .7; }
+@media (max-width: 720px) { .bar-next { min-height: 50px; font-size: 17px; padding: 0 16px; } }

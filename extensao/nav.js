@@ -243,7 +243,7 @@ document.addEventListener('keydown', e => {
   const tag = e.target.tagName, typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT', td = e.target.dataset || {};
   if (e.key === 'Enter') {
     if (tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'SELECT') return;
-    const b = $(typing ? '#app [data-enter]:not([disabled])' : '#app [data-primary]:not([disabled])');
+    const b = $(typing ? '#bar [data-enter], #app [data-enter]:not([disabled])' : '#bar [data-primary], #app [data-primary]:not([disabled])');
     if (b) { e.preventDefault(); b.click(); }
     return;
   }
