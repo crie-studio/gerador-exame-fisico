@@ -56,7 +56,7 @@ function vitalTile(k, l, u, vv) {
 function vitalsView() {
   const vv = vState();
   return VITALS.map(([k, l, u]) => vitalTile(k, l, u, vv)).join('') +
-    `<div class="tile calc" style="--d:4;--m:2" id="calc">${calcHTML(vv)}</div>`;
+    `<div class="tile calc" style="--d:2;--m:2" id="calc">${calcHTML(vv)}</div>` + contTile('Continuar', true, true, 2);
 }
 
 /* ---------- ajuste sem redesenhar a tela (não interrompe o botão pressionado) ---------- */

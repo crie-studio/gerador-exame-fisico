@@ -72,16 +72,7 @@ function renderBar() {
       const cls = id === curSec ? 'cur' : secText(id) ? 'done' : '';
       return `<button class="pill ${cls}" data-jump="${i}" title="${esc(SEC[id].t)}">${esc(SHORT[id])}</button>`;
     }).join('')}</div>
-    <button class="bar-b fin" data-act="finish">Finalizar</button>${nextButton()}`;
-}
-/* Botão de avançar das telas de alterações e de sinais vitais: no topo, fixo, sempre visível. */
-function nextButton() {
-  const t = S.scr.t;
-  if (t !== 'sec' && t !== 'vit') return '';
-  const s = S.scr.s, last = S.returnToEnd || s >= S.flow.length - 1;
-  const label = last ? 'Concluir e ver o texto' : (t === 'vit' ? 'Continuar: ' : 'Próximo: ') + secName(S.flow[s + 1]);
-  return `<div class="bar-next-wrap"><button class="bar-next" data-act="${t === 'vit' ? 'cont' : 'secnext'}" data-primary data-enter>
-    <span>${esc(label)}</span><span class="bar-next-r">${kb('Enter')}<span class="arrow" aria-hidden="true">→</span></span></button></div>`;
+    <button class="bar-b fin" data-act="finish">Finalizar</button>`;
 }
 
 /* ---------- início ---------- */
