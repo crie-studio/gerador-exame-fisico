@@ -268,12 +268,6 @@ document.addEventListener('keydown', e => {
   if (S.scr.t === 'end') {
     if (e.key === 'Escape' && S.menu) { e.preventDefault(); S.menu = null; render(); return; }
     if ((e.key === 'Enter' || e.key === ' ') && td.tok) { e.preventDefault(); e.target.click(); return; }
-    if (S.menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-      const items = [...document.querySelectorAll('#menu .mn-body button, #menu .mn-foot button')];
-      const n = items[(items.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
-      if (n) { e.preventDefault(); n.focus(); }
-      return;
-    }
   }
   if (e.key === 'Enter') {
     if (tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'SELECT') return;

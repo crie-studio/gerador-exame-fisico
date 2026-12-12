@@ -31,88 +31,62 @@ function endTextHTML() {
   }).join('');
 }
 
-/* ---------- menu de trocas ----------
-   Escolha única: sugestões com a frase exata que vai para o texto (como um corretor).
-   Vários itens, sinais e Glasgow: controles próprios e botão Pronto.
-   Em tela estreita (painel lateral) o menu vira uma folha presa ao rodapé. */
-const phrase = (id, o) => up(gend(fillRefs(tx(o), id)));
-const MENU_NARROW = '(max-width: 560px)';
-
-function sugList(id, g) {
-  const v = S.vals[id][g.id], d = defVal(g), multi = !!g.m;
-  return `<div class="mn-list" role="${multi ? 'group' : 'radiogroup'}" aria-label="${esc(g.l)}">${g.o.map(o => {
-    const on = Array.isArray(v) ? v.includes(o.id) : v === o.id;
-    const isDef = Array.isArray(d) ? d.includes(o.id) : d === o.id;
-    return `<button class="mn-it sev-${sevOpt(id, g, o)}${on ? ' on' : ''}${multi ? ' ck' : ''}" data-mopt="${g.id}|${o.id}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="${on}">
-      <span class="mn-box" aria-hidden="true"></span><span class="mn-txt"><span class="mn-ph">${esc(phrase(id, o) || o.l)}</span>${isDef ? '<span class="mn-tag">normal</span>' : ''}</span></button>`;
-  }).join('')}</div>`;
-}
-function gridPick(id, g) {
-  const v = S.vals[id][g.id] || [];
-  return `<div class="mn-grid">${g.o.map(o => `<button class="mn-cell${v.includes(o.id) ? ' on' : ''}" data-mopt="${g.id}|${o.id}" aria-pressed="${v.includes(o.id)}">${esc(o.l)}</button>`).join('')}</div>
-    <div class="mn-gside"><span>Direita</span><span>Esquerda</span></div>`;
-}
-function triRows(id, g) {
+/* ---------- menu de trocas ---------- */
+function menuGroup(id, g) {
   const v = S.vals[id][g.id];
-  return `<div class="mn-tri">${g.o.map(o => {
-    const st = v[o.id] || '', name = o.n ? 'Sinal ' + o.n : cap(o.solo);
-    return `<div class="mn-tr"><span class="mn-tl">${esc(name)}</span><div class="mn-seg" role="radiogroup" aria-label="${esc(name)}">${
-      [['', '—', 'n'], ['neg', 'Negativo', 'g'], ['pos', 'Positivo', sevTri(id, g, o, 'pos')]].map(([x, l, sv]) =>
-        `<button class="sev-${sv}${st === x ? ' on' : ''}" data-mtri="${g.id}|${o.id}|${x}" role="radio" aria-checked="${st === x}">${l}</button>`).join('')}</div></div>`;
+  if (g.k === 'tri') {
+    return `<div class="mn-list">${g.o.map(o => {
+      const st = v[o.id];
+      return `<button class="mn-it sev-${sevTri(id, g, o, st)}${st ? ' on' : ''}" data-mtri="${g.id}|${o.id}"><span>${esc(o.l)}</span><em>${st === 'pos' ? 'positivo' : st === 'neg' ? 'negativo' : 'não avaliado'}</em></button>`;
+    }).join('')}</div><p class="mn-tip">Toque: negativo, depois positivo, depois limpa.</p>`;
+  }
+  if (g.k === 'gcs') {
+    const { n, t } = gcsTotal(v);
+    return `<div class="mn-gtot sev-${sevGcsTotal(n, t)}"><span class="mn-gtl">Glasgow</span><b>${n}${t ? 'T' : ''}</b><span>O${v.o} V${v.v} M${v.m}</span></div>
+      <div class="mn-gcs">${[['o', 'Abertura ocular'], ['v', 'Resposta verbal'], ['m', 'Resposta motora']].map(([k, l]) => {
+        const cur = GCS[k].find(([val]) => String(val) === String(v[k]));
+        return `<div class="mn-gr"><p class="mn-gl"><span>${l}</span><em>${cur ? esc(cur[1]) : ''}</em></p><div>${GCS[k].map(([val, desc]) =>
+          `<button class="mn-num sev-${sevGcs(k, val)}${String(v[k]) === String(val) ? ' on' : ''}" data-mgcs="${g.id}|${k}|${val}" aria-label="${val}: ${desc}"><b>${val}</b><small>${desc}</small></button>`).join('')}</div></div>`;
+      }).join('')}</div>`;
+  }
+  if (!g.o || g.k === 'num') return '';
+  return `<div class="mn-list">${g.o.map(o => {
+    const on = Array.isArray(v) ? v.includes(o.id) : v === o.id;
+    return `<button class="mn-it sev-${sevOpt(id, g, o)}${on ? ' on' : ''}" data-mopt="${g.id}|${o.id}" role="${g.m ? 'menuitemcheckbox' : 'menuitemradio'}" aria-checked="${on}"><span>${esc(o.l)}</span><span class="mn-ck">${on ? '✓' : ''}</span></button>`;
   }).join('')}</div>`;
-}
-function gcsPanel(id, g) {
-  const v = S.vals[id][g.id], { n, t } = gcsTotal(v);
-  return `<div class="mn-gtot sev-${sevGcsTotal(n, t)}"><b>${n}${t ? 'T' : ''}</b><span>Glasgow<br>O${v.o} V${v.v} M${v.m}</span></div>` +
-    [['o', 'Abertura ocular'], ['v', 'Resposta verbal'], ['m', 'Resposta motora']].map(([k, l]) =>
-      `<p class="mn-sub">${l}</p><div class="mn-gopts" role="radiogroup" aria-label="${l}">${GCS[k].map(([val, desc]) => {
-        const on = String(v[k]) === String(val);
-        return `<button class="sev-${sevGcs(k, val)}${on ? ' on' : ''}" data-mgcs="${g.id}|${k}|${val}" role="radio" aria-checked="${on}"><b>${val}</b><span>${desc}</span></button>`;
-      }).join('')}</div>`).join('');
 }
 function menuHTML() {
   const [id, k, gid, i] = S.menu.key.split('|');
-  const seg = secSegs(id).find(sg => tokKey(id, sg) === S.menu.key);
-  let title, body = '', done = false, acts = [];
+  let head = '', body = '', acts = [];
   if (k === 'g') {
     const g = grp(id, gid);
-    title = g.l;
-    if (g.k === 'gcs') { body = gcsPanel(id, g); done = true; }
-    else if (g.k === 'tri') { body = triRows(id, g); done = true; }
-    else if (g.o && g.k !== 'num' && g.k !== 'map') { body = sugList(id, g); done = !!g.m; }
-    const ks = kids(id, g);
-    if (ks.length) { body += ks.map(c => `<p class="mn-sub">${esc(c.l)}</p>${c.k === 'grid' ? gridPick(id, c) : c.o ? sugList(id, c) : ''}`).join(''); done = true; }
-    acts = [['mn-open', g.k === 'map' ? 'Marcar lesões no boneco' : 'Abrir a seção', g.k === 'map'], ['mn-drop', 'Tirar do texto']];
-  } else if (k === 'vit') { title = 'Sinais vitais'; acts = [['mn-open', 'Ajustar sinais vitais', 1], ['mn-drop', 'Tirar do texto']]; }
-  else if (k === 'les') { title = `Lesão ${+i + 1}`; acts = [['mn-les', 'Editar lesão', 1], ['mn-ldel', 'Remover lesão']]; }
-  else { title = 'Texto livre'; acts = [['mn-open', 'Editar na seção', 1], ['mn-fdel', 'Apagar']]; }
-  if (done) acts.push(['close', 'Pronto', 1]);
-  return `<div class="menu-scrim" data-mn="close"></div><div class="menu${done ? ' wide' : ''}" id="menu" role="dialog" aria-label="${esc(title)}">
-    <div class="mn-head"><div><p class="mn-eb">${esc(secName(id))}</p><p class="mn-title">${esc(title)}</p></div><button class="x" data-mn="close" aria-label="Fechar">×</button></div>
-    ${seg && !(k === 'g' && grp(id, gid).k === 'gcs') ? `<p class="mn-cur sev-${tokSev(id, seg)}">${esc(up(seg.text))}</p>` : ''}
-    ${body ? `<div class="mn-body">${body}</div>` : ''}
-    <div class="mn-foot">${acts.map(([a, l, p]) => `<button class="mn-act${p ? ' pri' : ''}${/drop|del/.test(a) ? ' danger' : ''}" data-mn="${a}">${l}</button>`).join('')}</div></div>`;
+    head = `${g.l} · ${secName(id)}`;
+    body = menuGroup(id, g) + kids(id, g).map(c => `<p class="mn-sub">${esc(c.l)}</p>${menuGroup(id, c)}`).join('');
+    acts = [['mn-open', g.k === 'map' ? 'Marcar lesões no boneco' : 'Abrir a seção'], ['mn-drop', 'Tirar do texto']];
+  } else if (k === 'vit') { head = 'Sinais vitais'; acts = [['mn-open', 'Ajustar sinais vitais'], ['mn-drop', 'Tirar do texto']]; }
+  else if (k === 'les') { head = `Lesão ${+i + 1} · ${secName(id)}`; acts = [['mn-les', 'Editar lesão'], ['mn-ldel', 'Remover lesão']]; }
+  else { head = `Texto livre · ${secName(id)}`; acts = [['mn-open', 'Editar na seção'], ['mn-fdel', 'Apagar']]; }
+  const wide = k === 'g' && grp(id, gid).k === 'gcs';
+  return `<div class="menu${wide ? ' wide' : ''}" id="menu" role="dialog" aria-label="${esc(head)}"><div class="mn-head"><span>${esc(head)}</span><button class="x" data-mn="close" aria-label="Fechar">×</button></div>
+    ${body}<div class="mn-acts">${acts.map(([a, l]) => `<button class="mn-act" data-mn="${a}">${l}</button>`).join('')}</div></div>`;
 }
 function placeMenu() {
   const m = $('#menu'), box = $('#outtxt');
   if (!m || !box) return;
   const tok = box.querySelector(`[data-tok="${CSS.escape(S.menu.key)}"]`);
-  if (!tok) { S.menu = null; render(); return; }
-  if (!matchMedia(MENU_NARROW).matches) {
-    const b = box.getBoundingClientRect(), rs = tok.getClientRects(), r = rs[rs.length - 1] || tok.getBoundingClientRect();
-    m.style.left = Math.max(8, Math.min(r.left - b.left, b.width - m.offsetWidth - 8)) + 'px';
-    m.style.top = (r.bottom - b.top + 6) + 'px';
-    const mr = m.getBoundingClientRect();
-    if (mr.bottom > innerHeight) window.scrollBy(0, mr.bottom - innerHeight + 12);
-  }
-  const f = (S.menu.f && m.querySelector(S.menu.f)) || m.querySelector('.mn-body .on') || m.querySelector('.mn-body button') || m.querySelector('.mn-foot .pri') || m.querySelector('.mn-foot button');
-  if (f) f.focus({ preventScroll: true });
+  if (!tok) { S.menu = null; m.remove(); return; }
+  const b = box.getBoundingClientRect(), rs = tok.getClientRects(), r = rs[rs.length - 1] || tok.getBoundingClientRect();
+  const w = m.offsetWidth;
+  m.style.left = Math.max(8, Math.min(r.left - b.left, b.width - w - 8)) + 'px';
+  m.style.top = (r.bottom - b.top + 6) + 'px';
+  const mr = m.getBoundingClientRect();
+  if (mr.bottom > innerHeight) window.scrollBy(0, mr.bottom - innerHeight + 12);
 }
-/* Aplica a troca, redesenha, copia o texto novo. keep = menu continua aberto (vários itens, Glasgow, sinais). */
-function afterEdit(keep, focusSel) {
-  if (!keep) S.menu = null; else S.menu.f = focusSel || null;
+/* Aplica a troca, redesenha, copia o texto novo. keep = menu continua aberto (múltipla escolha, Glasgow, sinais). */
+function afterEdit(keep) {
+  if (!keep) S.menu = null;
   render();
-  copyText(S.outText, keep); /* com o menu aberto, só o selo "Copiado" avisa (o aviso cobriria o menu) */
+  copyText(S.outText, keep); /* com o menu aberto, só o selo "Copiado" avisa */
 }
 function menuAction(d) {
   const [id, k, gid, i] = S.menu.key.split('|');
@@ -121,14 +95,15 @@ function menuAction(d) {
     const [g2, oid] = d.mopt.split('|'), g = grp(id, g2);
     if (g.m) pick(id, g, oid); else S.vals[id][g2] = oid;
     markAsked(id, g2);
-    return afterEdit(!!g.m || g2 !== gid || kids(id, grp(id, gid)).length > 0, `[data-mopt="${d.mopt}"]`);
+    const parent = grp(id, gid);
+    return afterEdit(!!g.m || g2 !== gid || kids(id, parent).length > 0);
   }
   if (d.mtri) {
-    const [g2, oid, st] = d.mtri.split('|'), o = S.vals[id][g2];
-    if (st) o[oid] = st; else delete o[oid];
-    return afterEdit(true, `[data-mtri="${d.mtri}"]`);
+    const [g2, oid] = d.mtri.split('|'), o = S.vals[id][g2], st = o[oid], nx = !st ? 'neg' : st === 'neg' ? 'pos' : null;
+    if (nx) o[oid] = nx; else delete o[oid];
+    return afterEdit(true);
   }
-  if (d.mgcs) { const [g2, kk, val] = d.mgcs.split('|'); S.vals[id][g2][kk] = val === 'T' ? 'T' : +val; return afterEdit(true, `[data-mgcs="${d.mgcs}"]`); }
+  if (d.mgcs) { const [g2, kk, val] = d.mgcs.split('|'); S.vals[id][g2][kk] = val === 'T' ? 'T' : +val; return afterEdit(true); }
   if (d.mn === 'mn-open') { S.menu = null; return jump(S.flow.indexOf(id)); }
   if (d.mn === 'mn-drop') { if (S.asked[id]) delete S.asked[id][k === 'vit' ? 'v' : gid]; return afterEdit(false); }
   if (d.mn === 'mn-fdel') { S.vals[id].__free = ''; return afterEdit(false); }
