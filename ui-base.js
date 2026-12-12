@@ -89,7 +89,8 @@ function startView() {
     <p class="lede">Uma tela por seção: toque em Normal ou abra as alterações. O texto aparece só no final, já copiado.</p></div>
     <div class="bento start">${tiles}
       <div class="tile prefs"><div class="pref"><span class="pref-l">Paciente</span>${segCtl('sex', [['m', 'Masculino'], ['f', 'Feminino']], S.sex, 'Sexo do paciente')}</div>
-      <div class="pref"><span class="pref-l">Texto</span>${segCtl('style', [['abbr', 'Abreviado'], ['full', 'Por extenso']], S.style, 'Estilo do texto')}</div></div>
+      <div class="pref"><span class="pref-l">Texto</span>${segCtl('style', [['abbr', 'Abreviado'], ['full', 'Por extenso']], S.style, 'Estilo do texto')}</div>
+      <div class="pref"><span class="pref-l">Letras</span>${segCtl('upper', [['0', 'Normal'], ['1', 'MAIÚSCULAS']], S.upper ? '1' : '0', 'Letras do texto')}</div></div>
     </div>
     <div class="sec-l"><p class="eyebrow">Quadros prontos · trauma</p><p class="hint">Um toque gera o exame típico do quadro. Depois é só ajustar o que for diferente.</p></div>
     <div class="bento presets">${presetTiles(PRESETS.filter(p => p.grp === 'trauma'))}</div>

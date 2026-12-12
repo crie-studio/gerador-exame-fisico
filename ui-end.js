@@ -24,9 +24,9 @@ function endTextHTML() {
     const segs = secSegs(id);
     if (!segs.length) return '';
     return `<div class="ol">${segs.map(sg => {
-      if (!sg.k) return esc(sg.text);
+      if (!sg.k) return esc(up(sg.text));
       const key = tokKey(id, sg), open = S.menu && S.menu.key === key;
-      return `<span class="tok sev-${tokSev(id, sg)}${open ? ' open' : ''}" role="button" tabindex="0" aria-haspopup="true" aria-expanded="${!!open}" data-tok="${esc(key)}">${esc(sg.text)}</span>`;
+      return `<span class="tok sev-${tokSev(id, sg)}${open ? ' open' : ''}" role="button" tabindex="0" aria-haspopup="true" aria-expanded="${!!open}" data-tok="${esc(key)}">${esc(up(sg.text))}</span>`;
     }).join('')}</div>`;
   }).join('');
 }
@@ -131,6 +131,7 @@ function endView() {
       <div class="out-foot"><p class="hint">${hint}</p>${empty ? '' : `<button class="lnk" data-act="manual">${S.manual ? 'Voltar ao texto clicável' : 'Editar à mão'}</button>`}</div></div>
     <button class="tile primary a-c" data-act="copy" data-primary><span class="t-eyebrow">Área de transferência</span><span class="t-label">Copiar de novo</span>${kb('Enter')}</button>
     <div class="tile prefs a-s"><div class="pref"><span class="pref-l">Texto</span>${segCtl('style', [['abbr', 'Abreviado'], ['full', 'Por extenso']], S.style, 'Estilo do texto')}</div>
+      <div class="pref"><span class="pref-l">Letras</span>${segCtl('upper', [['0', 'Normal'], ['1', 'MAIÚSCULAS']], S.upper ? '1' : '0', 'Letras do texto')}</div>
       <div class="pref"><span class="pref-l">Paciente</span>${segCtl('sex', [['m', 'Masc.'], ['f', 'Fem.']], S.sex, 'Sexo do paciente')}</div></div>
     <button class="tile opt a-n" data-act="newexam"><span class="t-label">Novo exame</span><span class="t-sub">Volta para a escolha do roteiro</span></button>
     ${miss.length ? `<div class="tile miss a-m"><div><p class="eyebrow">Não avaliadas, fora do texto</p><p class="miss-l">${esc(miss.map(m => SEC[m].t).join(' · '))}</p></div>

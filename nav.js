@@ -4,9 +4,9 @@ Object.assign(S, { scr: { t: 'start' }, hist: [], anim: null, outText: '', copie
 const fineMouse = () => window.matchMedia && matchMedia('(pointer: fine)').matches;
 
 function loadPrefs() {
-  try { const p = JSON.parse(localStorage.getItem('gef-prefs') || '{}'); if (p.style === 'abbr' || p.style === 'full') S.style = p.style; } catch (e) { /* ok */ }
+  try { const p = JSON.parse(localStorage.getItem('gef-prefs') || '{}'); if (p.style === 'abbr' || p.style === 'full') S.style = p.style; S.upper = p.upper === true; } catch (e) { /* ok */ }
 }
-function savePrefs() { try { localStorage.setItem('gef-prefs', JSON.stringify({ style: S.style })); } catch (e) { /* ok */ } }
+function savePrefs() { try { localStorage.setItem('gef-prefs', JSON.stringify({ style: S.style, upper: !!S.upper })); } catch (e) { /* ok */ } }
 function markAsked(id, gid) { (S.asked[id] = S.asked[id] || {})[gid] = true; }
 function markAll(id) { SEC[id].g.forEach(g => markAsked(id, g.id)); }
 const scrId = () => S.flow[S.scr.s];
@@ -230,8 +230,10 @@ document.addEventListener('click', e => {
   if (d.mode) return startExam(d.mode);
   if (d.allnormal) return allNormal(d.allnormal);
   if (d.preset) return applyPreset(d.preset);
-  if (d.sex || d.style) {
-    if (d.sex) S.sex = d.sex; else { S.style = d.style; savePrefs(); }
+  if (d.sex || d.style || d.upper) {
+    if (d.sex) S.sex = d.sex;
+    else if (d.style) { S.style = d.style; savePrefs(); }
+    else { S.upper = d.upper === '1'; savePrefs(); }
     if (S.scr.t === 'end') { S.manual = false; S.menu = null; render(); return copyText(S.outText); }
     return render();
   }

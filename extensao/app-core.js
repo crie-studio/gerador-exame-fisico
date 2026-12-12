@@ -210,4 +210,5 @@ function secSegs(id) {
 }
 const secText = id => secSegs(id).map(x => x.text).join('');
 const unvisited = () => S.flow.filter(id => !secText(id));
-const fullText = () => S.flow.map(secText).filter(Boolean).join('\n');
+const up = t => (S.upper ? t.toLocaleUpperCase('pt-BR') : t);
+const fullText = () => up(S.flow.map(secText).filter(Boolean).join('\n'));
