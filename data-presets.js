@@ -1,7 +1,8 @@
 /* Gerador de Exame Físico — quadros prontos
    mode: roteiro usado · s: seções que entram no texto (as outras ficam como "não avaliadas")
    v: achados que mudam em relação ao normal, por seção e pergunta · sev: cor do ponto no botão
-   Sinais vitais e toque retal nunca entram sozinhos, a menos que o quadro seja do toque retal. */
+   Sinais vitais e toque retal nunca entram sozinhos, a menos que o quadro seja do toque retal.
+   grp: 'trauma' agrupa na tela inicial · les: lesões já marcadas no boneco (região, tipo, tamanho, características) */
 
 const PRESETS = [
   { id: 'apendicite', l: 'Apendicite aguda', d: 'Dor em FID, Blumberg e Rovsing positivos', mode: 'abdome', sev: 'y',
@@ -36,6 +37,49 @@ const PRESETS = [
   { id: 'iso', l: 'Infecção de ferida operatória', d: 'Febril, hiperemia e secreção purulenta', mode: 'posop', sev: 'r',
     s: ['geral', 'ar', 'acv', 'abd', 'fo', 'ext'],
     v: { geral: { tem: 'f' }, fo: { asp: ['hip', 'ede', 'pur'] } } },
-  { id: 'trauma', l: 'Trauma estável', d: 'XABCDE sem alterações', mode: 'trauma', sev: 'g',
-    s: ['x', 'a', 'b', 'c', 'd', 'e'], v: {} }
+  { id: 'trauma', l: 'Trauma estável', d: 'XABCDE sem alterações', mode: 'trauma', sev: 'g', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e'], v: {} },
+
+  /* ---------- traumas mais comuns ---------- */
+  { id: 'tce-leve', l: 'TCE leve', d: 'Glasgow 15, ferimento em couro cabeludo', mode: 'trauma', sev: 'y', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e'],
+    v: { a: { col: 'col' } },
+    les: [{ sec: 'e', reg: 'a_cab', sub: 'região frontal {f}', side: null, type: 'fcc', size: '3', at: { bor: 'irr', san: 'dis' } }] },
+  { id: 'tce-moderado', l: 'TCE moderado', d: 'Glasgow 12, hematoma em couro cabeludo', mode: 'trauma', sev: 'r', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e'],
+    v: { a: { col: 'col' }, d: { gcs: { o: 3, v: 4, m: 5 } } },
+    les: [{ sec: 'e', reg: 'p_cab', sub: 'região parietal {f}', side: 'D', type: 'hem', size: '4', at: { hem: ['ten'] } }] },
+  { id: 'tce-grave', l: 'TCE grave', d: 'Glasgow 7, anisocoria, via aérea em risco', mode: 'trauma', sev: 'r', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e'],
+    v: { a: { via: 'c', col: 'col' }, d: { gcs: { o: 1, v: 2, m: 4 }, pup: 'ad' } },
+    les: [{ sec: 'e', reg: 'p_cab', side: null, type: 'fcc', size: '5', at: { bor: 'irr', san: 'dis' } }] },
+  { id: 'pneumotorax', l: 'Pneumotórax à esquerda', d: 'MV abolido, hipertimpanismo, enfisema', mode: 'trauma', sev: 'r', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e'],
+    v: { b: { exp: 're', mv: 'ae', perc: 'he', ext: ['enf', 'dor'] } },
+    les: [{ sec: 'e', reg: 'a_tor', side: 'E', type: 'cnt', at: { cnt: ['dor', 'ede'] } }] },
+  { id: 'abd-fechado', l: 'Trauma abdominal fechado', d: 'Sinal do cinto, dor em HCE e flanco E', mode: 'trauma', sev: 'r', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e', 'abd'],
+    v: { abd: { ins: ['cin'], ton: 'dv', dor: 'loc', dl: ['hce', 'fe'], sin: { db: 'neg' } } } },
+  { id: 'fab', l: 'FAB em abdome', d: 'Perfuroinciso em HCE, sem evisceração', mode: 'trauma', sev: 'r', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e', 'abd'],
+    v: { abd: { dor: 'loc', dl: ['hce'], sin: { db: 'neg' } } },
+    les: [{ sec: 'e', reg: 'a_hce', type: 'fpi', size: '2', at: { san: 'dis', evi: 'sem' } }] },
+  { id: 'paf', l: 'PAF em abdome', d: 'Orifício de entrada em flanco D, peritonite', mode: 'trauma', sev: 'r', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e', 'abd'],
+    v: { abd: { ton: 'di', dor: 'dif', sin: { db: 'pos' } } },
+    les: [{ sec: 'e', reg: 'a_fd', type: 'fpc', size: '0,8', at: { eto: 'ent', paf: ['orla'], san: 'dis', evi: 'sem' } }] },
+  { id: 'femur', l: 'Fratura de fêmur', d: 'Deformidade, encurtamento e rotação da coxa D', mode: 'trauma', sev: 'y', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e'],
+    v: {},
+    les: [{ sec: 'e', reg: 'a_cox_D', type: 'def', at: { fra: ['sug', 'cre', 'enc', 'rot'], nv: ['pp', 'pe'] } }] },
+  { id: 'exposta', l: 'Fratura exposta de perna', d: 'Região pré-tibial D, contaminada', mode: 'trauma', sev: 'r', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e'],
+    v: {},
+    les: [{ sec: 'e', reg: 'a_per_D', sub: 'região pré-tibial {f}', type: 'fex', size: '4', at: { san: 'dis', con: 'cont', nv: ['pp', 'pe'] } }] },
+  { id: 'trm', l: 'Trauma raquimedular', d: 'Paraplegia, dor em coluna torácica', mode: 'trauma', sev: 'r', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e'],
+    v: { a: { col: 'rmc' }, d: { def: 'pl' }, e: { dor: 'd', cl: ['t'], tr: 't' } } },
+  { id: 'choque', l: 'Choque com pelve instável', d: 'Pele fria, pulsos finos, pelve instável', mode: 'trauma', sev: 'r', grp: 'trauma',
+    s: ['x', 'a', 'b', 'c', 'd', 'e'],
+    v: { c: { pele: 'f', pul: 'f', pel: 'i' } } }
 ];

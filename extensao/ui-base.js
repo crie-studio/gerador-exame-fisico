@@ -91,7 +91,12 @@ function startView() {
       <div class="tile prefs"><div class="pref"><span class="pref-l">Paciente</span>${segCtl('sex', [['m', 'Masculino'], ['f', 'Feminino']], S.sex, 'Sexo do paciente')}</div>
       <div class="pref"><span class="pref-l">Texto</span>${segCtl('style', [['abbr', 'Abreviado'], ['full', 'Por extenso']], S.style, 'Estilo do texto')}</div></div>
     </div>
-    <div class="sec-l"><p class="eyebrow">Quadros prontos</p><p class="hint">Um toque gera o exame típico do quadro. Depois é só ajustar o que for diferente.</p></div>
-    <div class="bento presets">${PRESETS.map(p => `<button class="tile opt preset sev-${p.sev}" data-preset="${p.id}">
-      <span class="t-label">${esc(p.l)}</span><span class="t-sub">${esc(p.d)}</span></button>`).join('')}</div>`;
+    <div class="sec-l"><p class="eyebrow">Quadros prontos · trauma</p><p class="hint">Um toque gera o exame típico do quadro. Depois é só ajustar o que for diferente.</p></div>
+    <div class="bento presets">${presetTiles(PRESETS.filter(p => p.grp === 'trauma'))}</div>
+    <div class="sec-l"><p class="eyebrow">Quadros prontos · clínicos e cirúrgicos</p></div>
+    <div class="bento presets">${presetTiles(PRESETS.filter(p => p.grp !== 'trauma'))}</div>`;
+}
+function presetTiles(list) {
+  return list.map(p => `<button class="tile opt preset sev-${p.sev}" data-preset="${p.id}">
+    <span class="t-label">${esc(p.l)}</span><span class="t-sub">${esc(p.d)}</span></button>`).join('');
 }

@@ -1,6 +1,6 @@
 /* Gerador de Exame Físico — navegação por seção e eventos */
 
-Object.assign(S, { scr: { t: 'start' }, hist: [], anim: null, outText: '', copied: null, more: {}, preset: null, returnToEnd: false });
+Object.assign(S, { scr: { t: 'start' }, hist: [], anim: null, outText: '', copied: null, more: {}, preset: null, returnToEnd: false, menu: null, manual: false });
 const fineMouse = () => window.matchMedia && matchMedia('(pointer: fine)').matches;
 
 function loadPrefs() {
@@ -24,6 +24,7 @@ function render() {
     : t === 'les' ? lesionView() : endView();
   const anim = S.anim; S.anim = null;
   $('#app').innerHTML = `<div class="screen${anim ? ' enter ' + anim : ''}">${h}</div>`;
+  if (t === 'end' && S.menu) placeMenu();
   if (anim) {
     window.scrollTo(0, 0);
     if (t === 'vit' && fineMouse()) { const f = $('#app input[data-vt]'); if (f) f.focus({ preventScroll: true }); }
@@ -40,7 +41,7 @@ function nextSection(s) {
   if (S.returnToEnd || s >= S.flow.length - 1) return goEnd(); /* ajuste feito a partir do texto final volta para ele */
   goTo(screenFor(s + 1));
 }
-function goEnd() { S.ed = null; S.outText = fullText(); S.copied = null; goTo({ t: 'end' }); copyText(S.outText); }
+function goEnd() { S.ed = null; S.menu = null; S.manual = false; S.outText = fullText(); S.copied = null; goTo({ t: 'end' }); copyText(S.outText); }
 function jump(i) {
   S.returnToEnd = S.scr.t === 'end' || (S.returnToEnd && S.scr.t !== 'start');
   S.ed = null;
@@ -48,7 +49,7 @@ function jump(i) {
 }
 function resetExam(mode) {
   S.mode = mode; S.flow = MODES.find(m => m.id === mode).s.slice();
-  S.vals = {}; S.asked = {}; S.les = {}; S.ed = null; S.more = {}; S.preset = null; S.returnToEnd = false;
+  S.vals = {}; S.asked = {}; S.les = {}; S.ed = null; S.more = {}; S.preset = null; S.returnToEnd = false; S.menu = null; S.manual = false;
   S.flow.forEach(initSec);
 }
 function startExam(mode) { resetExam(mode); S.hist = []; S.scr = { t: 'start' }; goTo(screenFor(0)); }
@@ -65,6 +66,10 @@ function applyPreset(pid) {
     initSec(id); markAll(id);
   });
   Object.entries(P.v).forEach(([sid, gv]) => Object.entries(gv).forEach(([gid, val]) => { S.vals[sid][gid] = JSON.parse(JSON.stringify(val)); }));
+  (P.les || []).forEach(l => {
+    const r = REG[l.reg], side = l.side !== undefined ? l.side : (r.side === 'auto' ? null : r.side), c = regionCenter(r, side);
+    S.les[l.sec].push({ reg: l.reg, x: c.x, y: c.y, side, sub: l.sub || null, type: l.type, multi: !!l.multi, size: l.size || '', at: JSON.parse(JSON.stringify(l.at || {})) });
+  });
   S.preset = P; S.hist = []; S.scr = { t: 'start' };
   goEnd();
 }
@@ -91,6 +96,16 @@ function pick(id, g, oid) {
 const findGroup = (id, gid) => SEC[id].g.find(g => g.id === gid);
 
 /* ---------- lesões ---------- */
+/* Centro da região no boneco, para o marcador das lesões que vêm prontas nos quadros. */
+function regionCenter(r, side) {
+  const sh = r.sh, known = { tor: [80, 97], dor: [80, 97], pel: [80, 200], sac: [80, 186] };
+  let x, y;
+  if (sh[0] === 'e') { x = sh[1]; y = sh[2]; }
+  else if (sh[0] === 'r') { x = sh[1] + sh[3] / 2; y = sh[2] + sh[4] / 2; }
+  else [x, y] = known[r.id.split('_')[1]] || [80, 100];
+  if (r.side === 'auto' && side) x += ((r.v === 'a') === (side === 'D')) ? -10 : 10;
+  return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+}
 function svgPoint(svg, e) {
   const m = svg && svg.getScreenCTM();
   if (!m) return { x: 80, y: 100 };
@@ -114,6 +129,7 @@ function leaveLesion() {
   while (S.hist.length && S.hist[S.hist.length - 1].t === 'les') S.hist.pop();
   S.scr = S.hist.pop() || { t: 'start' };
   S.ed = null; S.anim = 'back'; render();
+  if (S.scr.t === 'end') copyText(S.outText);
 }
 function commitLesion() {
   const ed = S.ed;
@@ -134,8 +150,12 @@ function copyText(text) {
     toast(ok ? 'Texto copiado para a área de transferência' : 'Não deu para copiar sozinho. O texto está selecionado: use Ctrl+C.');
   };
   const fallback = () => {
-    const ta = $('#out'); let ok = false;
-    if (ta) { ta.focus(); ta.select(); try { ok = document.execCommand('copy'); } catch (e) { ok = false; } }
+    let ok = false;
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
     done(ok);
   };
   try {
@@ -167,6 +187,7 @@ function act(a) {
       return;
     case 'copy': { const ta = $('#out'); return copyText(ta ? ta.value : S.outText); }
     case 'newexam': return newExam();
+    case 'manual': S.manual = !S.manual; S.menu = null; if (!S.manual) S.outText = fullText(); return render();
     case 'incl': unvisited().filter(x => !SEC[x].vitals).forEach(x => { resetSec(x); markAll(x); }); S.outText = fullText(); render(); return copyText(S.outText);
     case 'lszok': { const i = $('#ed-size'); S.ed.size = i ? i.value.trim() : ''; return lesNext(); }
     case 'lnone': S.ed.at[S.scr.k] = ATTR[S.scr.k] && ATTR[S.scr.k].m ? [] : null; return lesNext();
@@ -200,6 +221,7 @@ function lesClick(d) {
 
 /* ---------- eventos ---------- */
 document.addEventListener('click', e => {
+  if (S.scr.t === 'end' && endClick(e)) return;
   const t = e.target.closest('button, [data-r], .mk');
   if (!t || t.disabled || !t.closest('#app, #bar')) return;
   const d = t.dataset;
@@ -210,7 +232,7 @@ document.addEventListener('click', e => {
   if (d.preset) return applyPreset(d.preset);
   if (d.sex || d.style) {
     if (d.sex) S.sex = d.sex; else { S.style = d.style; savePrefs(); }
-    if (S.scr.t === 'end') { S.outText = fullText(); render(); return copyText(S.outText); }
+    if (S.scr.t === 'end') { S.manual = false; S.menu = null; render(); return copyText(S.outText); }
     return render();
   }
   if (d.jump !== undefined) return jump(+d.jump);
@@ -241,6 +263,10 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = e.target.tagName, typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT', td = e.target.dataset || {};
+  if (S.scr.t === 'end') {
+    if (e.key === 'Escape' && S.menu) { e.preventDefault(); S.menu = null; render(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && td.tok) { e.preventDefault(); e.target.click(); return; }
+  }
   if (e.key === 'Enter') {
     if (tag === 'TEXTAREA' || tag === 'BUTTON' || tag === 'SELECT') return;
     const b = $(typing ? '#app [data-enter]:not([disabled])' : '#app [data-primary]:not([disabled])');

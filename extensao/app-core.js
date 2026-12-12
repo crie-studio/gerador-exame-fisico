@@ -180,26 +180,34 @@ function lesText(l) {
 }
 
 /* ---------- texto da seção e final ---------- */
-function secText(id) {
+/* Texto da seção em trechos: cada trecho sabe de onde veio (pergunta, sinais vitais, lesão, texto livre),
+   para o texto final poder ser clicado e trocado. secText junta os trechos. */
+function secSegs(id) {
   initSec(id);
-  const sec = SEC[id], v = S.vals[id];
+  const sec = SEC[id], v = S.vals[id], A = S.asked[id] || {};
   let pre = S.style === 'abbr' ? sec.p[1] : sec.p[0];
   const frags = [];
-  if (sec.vitals && S.asked[id] && S.asked[id].v) { const t = vitalsText(id); if (t) frags.push(t); }
+  if (sec.vitals && A.v) { const t = vitalsText(id); if (t) frags.push({ text: t, k: 'vit' }); }
   sec.g.forEach(g => {
-    if (!vis(id, g) || !(S.asked[id] && S.asked[id][g.id])) return;
+    if (!vis(id, g) || !A[g.id]) return;
     const t = gText(id, g);
     if (!t) return;
     if (g.pfx) pre = pre.replace(/:$/, ` (${t}):`);
-    else frags.push(t);
+    else frags.push({ text: t, k: 'g', g: g.id });
   });
-  let body = frags.join(', ');
   const free = (v.__free || '').trim().replace(/\.+$/, '');
-  if (free) body = body ? body + '. ' + cap(free) : free;
+  if (free) frags.push({ text: frags.length ? cap(free) : free, k: 'free', dot: true });
   const les = S.les[id] || [];
-  let out = body ? pre + ' ' + body + '.' : (les.length ? pre : '');
-  if (les.length) out += '\n' + les.map(l => '- ' + lesText(l)).join('\n');
+  if (!frags.length && !les.length) return [];
+  const out = [];
+  if (frags.length) {
+    out.push({ text: pre + ' ' });
+    frags.forEach((f, i) => { if (i) out.push({ text: f.dot ? '. ' : ', ' }); out.push(f); });
+    out.push({ text: '.' });
+  } else out.push({ text: pre });
+  les.forEach((l, i) => { out.push({ text: '\n- ' }); out.push({ text: lesText(l), k: 'les', i }); });
   return out;
 }
+const secText = id => secSegs(id).map(x => x.text).join('');
 const unvisited = () => S.flow.filter(id => !secText(id));
 const fullText = () => S.flow.map(secText).filter(Boolean).join('\n');
