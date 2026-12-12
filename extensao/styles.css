@@ -504,3 +504,8 @@ button.gate-alt:not(:disabled):hover { border-color: var(--y-solid); }
 .mn-num b { font-size: 16px; line-height: 1.1; }
 .mn-num small { font-size: 10.5px; font-weight: 500; line-height: 1.15; color: var(--muted); }
 .mn-num.on small { color: inherit; opacity: .85; }
+/* porteira: card "Sem alterações" neutro (sem verde) */
+.bento.gate .tile.primary { background: var(--tile); border-color: var(--line); color: var(--ink); }
+.bento.gate .tile.primary .t-eyebrow { color: var(--muted); }
+.bento.gate .tile.primary .t-sub { color: var(--muted); opacity: 1; }
+.bento.gate .tile.primary:not(:disabled):hover { border-color: var(--ink); }
